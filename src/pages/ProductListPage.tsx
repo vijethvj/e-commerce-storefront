@@ -1,4 +1,5 @@
-import type { Product, ProductsResponse } from '@/types/product'
+import { getProducts } from '@/api/products'
+import type { Product } from '@/types/product'
 import { useEffect, useState } from 'react'
 
 export default function ProductListPage() {
@@ -11,15 +12,7 @@ export default function ProductListPage() {
 
     async function loadProducts() {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/products`, {
-          signal: controller.signal,
-        })
-
-        if (!response.ok) {
-          throw new Error(`Request failed with Status ${response.status}`)
-        }
-
-        const data: ProductsResponse = await response.json()
+        const data = await getProducts(controller.signal)
         setProducts(data.products)
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
