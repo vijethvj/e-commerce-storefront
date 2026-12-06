@@ -1,7 +1,6 @@
-import type { ReactElement } from 'react'
 import { Link, NavLink } from 'react-router'
 
-export function Header(): ReactElement {
+export function Header() {
   return (
     <header className="border-b border-slate-200 px-4 py-4">
       <nav
