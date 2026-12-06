@@ -4,9 +4,7 @@ export default function Home() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100">
       <div className="text-center">
-        <h1 className="mb-6 text-4xl font-bold text-indigo-600">
-          Hello, Storefront 👋
-        </h1>
+        <h1 className="mb-6 text-4xl font-bold text-indigo-600">Hello, Storefront 👋</h1>
         <p className="mb-6 text-lg text-slate-700">
           A portfolio e-commerce app built with React, TypeScript and Tailwind.
         </p>
