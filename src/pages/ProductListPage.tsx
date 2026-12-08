@@ -6,7 +6,7 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import type { Product } from '@/types/product'
 import { useEffect, useState } from 'react'
 
-export default function ProductListPage() {
+export function ProductListPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
