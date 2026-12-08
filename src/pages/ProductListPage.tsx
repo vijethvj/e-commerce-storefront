@@ -62,7 +62,7 @@ export function ProductListPage() {
       }
       return next
     })
-    window.scrollTo({top: 0, behavior: 'smooth'})
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -72,7 +72,7 @@ export function ProductListPage() {
       <h1 className="text-3xl font-bold">Products</h1>
 
       {!isLoading && !error && totalPages > 1 && (
-        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange}/>
+        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
       )}
 
       {isLoading && (
