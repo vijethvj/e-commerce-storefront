@@ -30,7 +30,7 @@ export function ProductListPage() {
       setError(null)
 
       try {
-        const data = await getProducts({ limit: PAGE_SIZE, skip}, controller.signal)
+        const data = await getProducts({ limit: PAGE_SIZE, skip }, controller.signal)
         setProducts(data.products)
         setTotal(data.total)
       } catch (err) {
@@ -55,9 +55,9 @@ export function ProductListPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <h1 className="text-3xl font-bold">Products</h1>
-      
+
       {totalPages > 0 && (
-        <p className='mt-1 text-sm text-stale-500'>
+        <p className="mt-1 text-sm text-stale-500">
           Page {page} of {totalPages}
         </p>
       )}
