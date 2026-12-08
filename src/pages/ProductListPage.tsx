@@ -9,10 +9,12 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { parsePage } from '@/utils/parsePage'
 
+import { Pagination } from '@/components/Pagination'
+
 const PAGE_SIZE = 12
 
 export function ProductListPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const page = parsePage(searchParams.get('page'))
   const skip = (page - 1) * PAGE_SIZE
 
@@ -50,16 +52,27 @@ export function ProductListPage() {
     setRetryCount((count) => count + 1)
   }
 
+  function handlePageChange(newPage: number) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (newPage === 1) {
+        next.delete('page')
+      } else {
+        next.set('page', String(newPage))
+      }
+      return next
+    })
+    window.scrollTo({top: 0, behavior: 'smooth'})
+  }
+
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <h1 className="text-3xl font-bold">Products</h1>
 
-      {totalPages > 0 && (
-        <p className="mt-1 text-sm text-stale-500">
-          Page {page} of {totalPages}
-        </p>
+      {!isLoading && !error && totalPages > 1 && (
+        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange}/>
       )}
 
       {isLoading && (

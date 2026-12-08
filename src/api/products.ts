@@ -8,7 +8,7 @@ export interface ListParams {
 
 export function getProducts(
   params: ListParams = {},
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<ProductsResponse> {
   const query = new URLSearchParams()
 
