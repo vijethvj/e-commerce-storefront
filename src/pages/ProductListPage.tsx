@@ -1,9 +1,9 @@
-import { getCategories, getProducts, getProductsByCategory } from '@/api/products'
+import { getCategories, getProducts, getProductsByCategory, searchProducts } from '@/api/products'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductCardSkeleton } from '@/components/ProductCardSkeleton'
 import { ErrorMessage } from '@/components/ErrorMessage'
 
-import type { Product, Category } from '@/types/product'
+import type { Product, Category, ProductsResponse } from '@/types/product'
 import { useEffect, useState } from 'react'
 
 import { useSearchParams } from 'react-router'
@@ -12,12 +12,15 @@ import { parsePage } from '@/utils/parsePage'
 import { Pagination } from '@/components/Pagination'
 import { CategoryFilter } from '@/components/CategoryFilter'
 
+import { SearchBar } from '@/components/SearchBar'
+
 const PAGE_SIZE = 12
 
 export function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const page = parsePage(searchParams.get('page'))
   const category = searchParams.get('category') ?? ''
+  const q = searchParams.get('q') ?? ''
   const skip = (page - 1) * PAGE_SIZE
 
   const [products, setProducts] = useState<Product[]>([])
@@ -49,9 +52,14 @@ export function ProductListPage() {
 
       try {
         const params = { limit: PAGE_SIZE, skip }
-        const data = category
-          ? await getProductsByCategory(category, params, controller.signal)
-          : await getProducts(params, controller.signal)
+        let data: ProductsResponse
+        if (q) {
+          data = await searchProducts(q, params, controller.signal)
+        } else if (category) {
+          data = await getProductsByCategory(category, params, controller.signal)
+        } else {
+          data = await getProducts(params, controller.signal)
+        }
         setProducts(data.products)
         setTotal(data.total)
       } catch (err) {
@@ -65,7 +73,7 @@ export function ProductListPage() {
     loadProducts()
 
     return () => controller.abort()
-  }, [category, skip, retryCount])
+  }, [q, category, skip, retryCount])
 
   function updateSearchParams(changes: Record<string, string | null>) {
     setSearchParams((prev) => {
@@ -91,7 +99,11 @@ export function ProductListPage() {
   }
 
   function handleCategoryChange(slug: string) {
-    updateSearchParams({ category: slug, page: null })
+    updateSearchParams({ category: slug, q: null, page: null })
+  }
+
+  function handleSearch(text: string) {
+    updateSearchParams({ q: text, category: null, page: null })
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -103,6 +115,8 @@ export function ProductListPage() {
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <CategoryFilter categories={categories} value={category} onChange={handleCategoryChange} />
       </div>
+
+      <SearchBar value={q} onSearch={handleSearch} />
 
       {isLoading && (
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

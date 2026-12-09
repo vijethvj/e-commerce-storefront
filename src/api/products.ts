@@ -6,13 +6,13 @@ export interface ListParams {
   skip?: number
 }
 
-function buildListQuery(params: ListParams): string {
+function buildListQuery(params: ListParams): URLSearchParams {
   const query = new URLSearchParams()
 
   if (params.limit !== undefined) query.set('limit', String(params.limit))
   if (params.skip !== undefined) query.set('skip', String(params.skip))
 
-  return query.toString()
+  return query
 }
 
 export function getProducts(
@@ -35,4 +35,15 @@ export function getProductsByCategory(
 
 export function getCategories(signal?: AbortSignal): Promise<Category[]> {
   return request<Category[]>('/products/categories', signal)
+}
+
+export function searchProducts(
+  q: string,
+  params: ListParams = {},
+  signal?: AbortSignal,
+): Promise<ProductsResponse> {
+  const query = buildListQuery(params)
+  query.set('q', q)
+
+  return request<ProductsResponse>(`/products/search?${query}`, signal)
 }
