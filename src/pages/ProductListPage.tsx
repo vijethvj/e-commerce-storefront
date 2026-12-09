@@ -1,4 +1,4 @@
-import { getProducts } from '@/api/products'
+import { getCategories, getProducts, getProductsByCategory } from '@/api/products'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductCardSkeleton } from '@/components/ProductCardSkeleton'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -66,6 +66,11 @@ export function ProductListPage() {
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
+
+  useEffect(() => {
+    getCategories().then(console.log)
+    getProductsByCategory('smartphones', { limit: 4 }).then(console.log)
+  }, [])
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
