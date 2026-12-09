@@ -3,19 +3,21 @@ import { ProductCard } from '@/components/ProductCard'
 import { ProductCardSkeleton } from '@/components/ProductCardSkeleton'
 import { ErrorMessage } from '@/components/ErrorMessage'
 
-import type { Product } from '@/types/product'
+import type { Product, Category } from '@/types/product'
 import { useEffect, useState } from 'react'
 
 import { useSearchParams } from 'react-router'
 import { parsePage } from '@/utils/parsePage'
 
 import { Pagination } from '@/components/Pagination'
+import { CategoryFilter } from '@/components/CategoryFilter'
 
 const PAGE_SIZE = 12
 
 export function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const page = parsePage(searchParams.get('page'))
+  const category = searchParams.get('category') ?? ''
   const skip = (page - 1) * PAGE_SIZE
 
   const [products, setProducts] = useState<Product[]>([])
@@ -23,6 +25,20 @@ export function ProductListPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
+
+  const [categories, setCategories] = useState<Category[]>([])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getCategories(controller.signal)
+      .then(setCategories)
+      .catch(() => {
+        // Non-critical : the filter just shows "All Categories" if this fails.
+      })
+
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -32,7 +48,10 @@ export function ProductListPage() {
       setError(null)
 
       try {
-        const data = await getProducts({ limit: PAGE_SIZE, skip }, controller.signal)
+        const params = { limit: PAGE_SIZE, skip }
+        const data = category
+          ? await getProductsByCategory(category, params, controller.signal)
+          : await getProducts(params, controller.signal)
         setProducts(data.products)
         setTotal(data.total)
       } catch (err) {
@@ -46,43 +65,48 @@ export function ProductListPage() {
     loadProducts()
 
     return () => controller.abort()
-  }, [skip, retryCount])
+  }, [category, skip, retryCount])
+
+  function updateSearchParams(changes: Record<string, string | null>) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      Object.entries(changes).forEach(([key, value]) => {
+        if (value === null || value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      })
+      return next
+    })
+  }
 
   function handleRetry() {
     setRetryCount((count) => count + 1)
   }
 
   function handlePageChange(newPage: number) {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      if (newPage === 1) {
-        next.delete('page')
-      } else {
-        next.set('page', String(newPage))
-      }
-      return next
-    })
+    updateSearchParams({ page: newPage === 1 ? null : String(newPage) })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const totalPages = Math.ceil(total / PAGE_SIZE)
+  function handleCategoryChange(slug: string) {
+    updateSearchParams({ category: slug, page: null })
+  }
 
-  useEffect(() => {
-    getCategories().then(console.log)
-    getProductsByCategory('smartphones', { limit: 4 }).then(console.log)
-  }, [])
+  const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <h1 className="text-3xl font-bold">Products</h1>
 
-      {!isLoading && !error && totalPages > 1 && (
-        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
-      )}
+      <div className="mt-4 flex flex-wrap items-end gap-4">
+        <CategoryFilter categories={categories} value={category} onChange={handleCategoryChange} />
+      </div>
 
       {isLoading && (
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }, (_, index) => (
+          {Array.from({ length: 12 }, (_, index) => (
             <li key={index}>
               <ProductCardSkeleton />
             </li>
@@ -100,6 +124,10 @@ export function ProductListPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {!isLoading && !error && totalPages > 1 && (
+        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
       )}
     </main>
   )
