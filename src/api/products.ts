@@ -1,9 +1,14 @@
 import type { Category, ProductsResponse } from '@/types/product'
 import { request } from '@/api/client'
 
+export type SortField = 'price' | 'rating' | 'title'
+export type SortOrder = 'asc' | 'desc'
+
 export interface ListParams {
   limit?: number
   skip?: number
+  sortBy?: SortField
+  order?: SortOrder
 }
 
 function buildListQuery(params: ListParams): URLSearchParams {
@@ -11,6 +16,8 @@ function buildListQuery(params: ListParams): URLSearchParams {
 
   if (params.limit !== undefined) query.set('limit', String(params.limit))
   if (params.skip !== undefined) query.set('skip', String(params.skip))
+  if (params.sortBy !== undefined) query.set('sortBy', params.sortBy)
+  if (params.order !== undefined) query.set('order', params.order)
 
   return query
 }

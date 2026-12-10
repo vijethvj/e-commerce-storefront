@@ -14,6 +14,9 @@ import { CategoryFilter } from '@/components/CategoryFilter'
 
 import { SearchBar } from '@/components/SearchBar'
 
+import { SortSelect } from '@/components/SortSelect'
+import { parseSort } from '@/utils/sortOptions'
+
 const PAGE_SIZE = 12
 
 export function ProductListPage() {
@@ -22,6 +25,9 @@ export function ProductListPage() {
   const category = searchParams.get('category') ?? ''
   const q = searchParams.get('q') ?? ''
   const skip = (page - 1) * PAGE_SIZE
+
+  const sort = parseSort(searchParams.get('sort'))
+  const { sortBy, order } = sort
 
   const [products, setProducts] = useState<Product[]>([])
   const [total, setTotal] = useState(0)
@@ -51,7 +57,7 @@ export function ProductListPage() {
       setError(null)
 
       try {
-        const params = { limit: PAGE_SIZE, skip }
+        const params = { limit: PAGE_SIZE, skip, sortBy, order }
         let data: ProductsResponse
         if (q) {
           data = await searchProducts(q, params, controller.signal)
@@ -73,7 +79,7 @@ export function ProductListPage() {
     loadProducts()
 
     return () => controller.abort()
-  }, [q, category, skip, retryCount])
+  }, [q, category, sortBy, order, skip, retryCount])
 
   function updateSearchParams(changes: Record<string, string | null>) {
     setSearchParams((prev) => {
@@ -106,6 +112,10 @@ export function ProductListPage() {
     updateSearchParams({ q: text, category: null, page: null })
   }
 
+  function handleSortChange(value: string) {
+    updateSearchParams({ sort: value, page: null })
+  }
+
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
@@ -115,6 +125,8 @@ export function ProductListPage() {
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <CategoryFilter categories={categories} value={category} onChange={handleCategoryChange} />
       </div>
+
+      <SortSelect value={sort.value} onChange={handleSortChange} />
 
       <SearchBar value={q} onSearch={handleSearch} />
 
