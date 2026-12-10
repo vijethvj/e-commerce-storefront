@@ -7,7 +7,7 @@ interface SortSelectProps {
 
 export function SortSelect({ value, onChange }: SortSelectProps) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 sm:w-72">
       <label htmlFor="sort-select" className="text-sm font-medium text-slate-700">
         Sort by
       </label>

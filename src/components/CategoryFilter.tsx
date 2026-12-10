@@ -8,7 +8,7 @@ interface CategoryFilterProps {
 
 export function CategoryFilter({ categories, value, onChange }: CategoryFilterProps) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 sm:w-72">
       <label htmlFor="category-filter" className="text-sm font-medium text-slate-700">
         Category
       </label>

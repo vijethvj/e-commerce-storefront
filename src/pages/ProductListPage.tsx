@@ -1,20 +1,14 @@
-import { getCategories, getProducts, getProductsByCategory, searchProducts } from '@/api/products'
+import { useSearchParams } from 'react-router'
+import { CategoryFilter } from '@/components/CategoryFilter'
+import { ErrorMessage } from '@/components/ErrorMessage'
+import { Pagination } from '@/components/Pagination'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductCardSkeleton } from '@/components/ProductCardSkeleton'
-import { ErrorMessage } from '@/components/ErrorMessage'
-
-import type { Product, Category, ProductsResponse } from '@/types/product'
-import { useEffect, useState } from 'react'
-
-import { useSearchParams } from 'react-router'
-import { parsePage } from '@/utils/parsePage'
-
-import { Pagination } from '@/components/Pagination'
-import { CategoryFilter } from '@/components/CategoryFilter'
-
 import { SearchBar } from '@/components/SearchBar'
-
 import { SortSelect } from '@/components/SortSelect'
+import { useCategories } from '@/hooks/useCategories'
+import { useProducts } from '@/hooks/useProducts'
+import { parsePage } from '@/utils/parsePage'
 import { parseSort } from '@/utils/sortOptions'
 
 const PAGE_SIZE = 12
@@ -24,62 +18,17 @@ export function ProductListPage() {
   const page = parsePage(searchParams.get('page'))
   const category = searchParams.get('category') ?? ''
   const q = searchParams.get('q') ?? ''
-  const skip = (page - 1) * PAGE_SIZE
-
   const sort = parseSort(searchParams.get('sort'))
-  const { sortBy, order } = sort
 
-  const [products, setProducts] = useState<Product[]>([])
-  const [total, setTotal] = useState(0)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [retryCount, setRetryCount] = useState(0)
-
-  const [categories, setCategories] = useState<Category[]>([])
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    getCategories(controller.signal)
-      .then(setCategories)
-      .catch(() => {
-        // Non-critical : the filter just shows "All Categories" if this fails.
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function loadProducts() {
-      setIsLoading(true)
-      setError(null)
-
-      try {
-        const params = { limit: PAGE_SIZE, skip, sortBy, order }
-        let data: ProductsResponse
-        if (q) {
-          data = await searchProducts(q, params, controller.signal)
-        } else if (category) {
-          data = await getProductsByCategory(category, params, controller.signal)
-        } else {
-          data = await getProducts(params, controller.signal)
-        }
-        setProducts(data.products)
-        setTotal(data.total)
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        setError(err instanceof Error ? err.message : 'Something went wrong')
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false)
-      }
-    }
-
-    loadProducts()
-
-    return () => controller.abort()
-  }, [q, category, sortBy, order, skip, retryCount])
+  const categories = useCategories()
+  const { products, totalPages, isLoading, error, retry } = useProducts({
+    q,
+    category,
+    sortBy: sort.sortBy,
+    order: sort.order,
+    page,
+    pageSize: PAGE_SIZE,
+  })
 
   function updateSearchParams(changes: Record<string, string | null>) {
     setSearchParams((prev) => {
@@ -93,10 +42,6 @@ export function ProductListPage() {
       })
       return next
     })
-  }
-
-  function handleRetry() {
-    setRetryCount((count) => count + 1)
   }
 
   function handlePageChange(newPage: number) {
@@ -116,23 +61,19 @@ export function ProductListPage() {
     updateSearchParams({ sort: value, page: null })
   }
 
-  const totalPages = Math.ceil(total / PAGE_SIZE)
-
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <h1 className="text-3xl font-bold">Products</h1>
 
       <div className="mt-4 flex flex-wrap items-end gap-4">
+        <SearchBar value={q} onSearch={handleSearch} />
         <CategoryFilter categories={categories} value={category} onChange={handleCategoryChange} />
+        <SortSelect value={sort.value} onChange={handleSortChange} />
       </div>
-
-      <SortSelect value={sort.value} onChange={handleSortChange} />
-
-      <SearchBar value={q} onSearch={handleSearch} />
 
       {isLoading && (
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: PAGE_SIZE }, (_, index) => (
             <li key={index}>
               <ProductCardSkeleton />
             </li>
@@ -140,7 +81,7 @@ export function ProductListPage() {
         </ul>
       )}
 
-      {error && <ErrorMessage message={error} onRetry={handleRetry} />}
+      {error && <ErrorMessage message={error} onRetry={retry} />}
 
       {!isLoading && !error && (
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
